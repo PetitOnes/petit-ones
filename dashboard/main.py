@@ -13468,10 +13468,14 @@ LIBRARY_HTML = """<!DOCTYPE html>
     .book-item.finished.active { opacity: 0.8; }
     .tool-btn.done { background: #2a5a2a; border-color: #4a8a4a; }
     .sidebar.hidden { display: none; }
-    .text-line mark { background: rgba(255, 226, 98, 0.32); color: inherit; border-radius: 2px; cursor: pointer; }
-    .mark-bar { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 20; display: none; }
-    .mark-bar.show { display: block; }
-    .mark-bar button { background: #0f3460; border: 1px solid #e8c040; color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 0.95rem; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,0.45); font-family: inherit; }
+    .text-line .mk { cursor: pointer; border-radius: 2px; }
+    .text-line .mk-m { background: rgba(255, 226, 98, 0.32); }
+    .text-line .mk-u { text-decoration: underline; text-decoration-color: #ff9a6b; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+    .reading-toolbar { flex-wrap: wrap; }
+    .tool-btn.mk-btn { opacity: 0.45; }
+    .tool-btn.mk-btn.ready { opacity: 1; border-color: #e8c040; background: #1a4a7a; }
+    #markDelBtn { display: none; border-color: #e8c040; }
+    #markDelBtn.ready { display: inline-block; }
     @media (max-width: 640px) {
       .layout { flex-direction: column; }
       .sidebar { width: 100%; max-height: 180px; }
@@ -13503,7 +13507,6 @@ LIBRARY_HTML = """<!DOCTYPE html>
       <div class="empty-state">本を選んでね</div>
     </div>
   </div>
-  <div class="mark-bar" id="markBar"><button id="markBtn" onclick="markBarGo()"></button></div>
   <script>
     let currentBook = null;
     let bookmarks = {};
@@ -13662,27 +13665,33 @@ LIBRARY_HTML = """<!DOCTYPE html>
       }
     }
 
-    // ── マーカー: 本文をなぞって選ぶと下に「🖍 マーカーをひく」。ひいた所を押すと「消す」
-    // しおりと同じ自分だけの記録(_marks: {本の名前: [[行, はじめ, おわり], …]})
+    // ── マーカーと線: 本文をなぞって選ぶと、上の「🖍」「線」が押せるようになる。ひいた所を押すと「消す」が出る
+    // しおりと同じ自分だけの記録(_marks: {本の名前: [[行, はじめ, おわり, 種類], …]}。種類は "u" = 線、無ければマーカー)
     let bookLines = [];
-    let markMode = "";        // "add" = 選んだ所にひく / "del" = 押したマーカーを消す
-    let markPending = [];     // add のとき: ひく範囲。del のとき: 消す 1 本
+    let markMode = "";        // "add" = 選んだ所にひく / "del" = 押した所のを消す
+    let markPending = [];     // add のとき: ひく範囲。del のとき: 消すもの
     let markHideTimer = null;
 
     function escHtml(t) { return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
     function marksOf(name) { return ((bookmarks._marks || {})[name]) || []; }
+    function markKind(r) { return r[3] === "u" ? "u" : "m"; }
     function lineHtml(i) {
       const t = bookLines[i];
       if (!t) return "\u00a0";
-      const rs = marksOf(currentBook).filter(r => r[0] === i).sort((a, b) => a[1] - b[1]);
-      let out = "", pos = 0;
-      for (const r of rs) {
-        const st = Math.max(pos, r[1]), en = Math.min(t.length, r[2]);
-        if (en <= st) continue;
-        out += escHtml(t.slice(pos, st)) + `<mark data-s="${r[1]}" data-e="${r[2]}">` + escHtml(t.slice(st, en)) + "</mark>";
-        pos = en;
+      const rs = marksOf(currentBook).filter(r => r[0] === i);
+      if (!rs.length) return escHtml(t);
+      // マーカーと線は重なってよい。切れ目ごとに区切って、かかっている種類を付ける
+      const cuts = [0, t.length];
+      for (const r of rs) cuts.push(Math.max(0, Math.min(t.length, r[1])), Math.max(0, Math.min(t.length, r[2])));
+      const pts = Array.from(new Set(cuts)).sort((a, b) => a - b);
+      let out = "";
+      for (let k = 0; k + 1 < pts.length; k++) {
+        const st = pts[k], en = pts[k + 1];
+        const kinds = new Set(rs.filter(r => r[1] <= st && r[2] >= en).map(markKind));
+        const txt = escHtml(t.slice(st, en));
+        out += kinds.size ? `<span class="mk ${Array.from(kinds).map(x => "mk-" + x).join(" ")}" data-s="${st}" data-e="${en}">${txt}</span>` : txt;
       }
-      return out + escHtml(t.slice(pos));
+      return out;
     }
     function redrawLines(idxs) {
       const els = document.querySelectorAll("#scrollArea .text-line");
@@ -13712,40 +13721,40 @@ LIBRARY_HTML = """<!DOCTYPE html>
       }
       return out;
     }
-    function showMarkBar(mode, pending) {
+    function setMarkState(mode, pending) {
       clearTimeout(markHideTimer);
       markMode = mode; markPending = pending;
-      document.getElementById("markBtn").textContent = mode === "add" ? "🖍 マーカーをひく" : "✕ マーカーを消す";
-      document.getElementById("markBar").classList.add("show");
+      for (const id of ["markAddBtn", "lineAddBtn"]) {
+        const b = document.getElementById(id);
+        if (b) b.classList.toggle("ready", mode === "add");
+      }
+      const d = document.getElementById("markDelBtn");
+      if (d) d.classList.toggle("ready", mode === "del");
     }
-    function hideMarkBar() {
-      clearTimeout(markHideTimer);
-      markMode = ""; markPending = [];
-      document.getElementById("markBar").classList.remove("show");
-    }
-    async function markBarGo() {
-      if (!currentBook || !markPending.length) { hideMarkBar(); return; }
+    function clearMarkState() { setMarkState("", []); }
+    async function markGo(what) {
+      const want = what === "del" ? "del" : "add";
+      if (!currentBook || markMode !== want || !markPending.length) return;
       if (!bookmarks._marks || Array.isArray(bookmarks._marks)) bookmarks._marks = {};
       let list = marksOf(currentBook).slice();
       const touched = markPending.map(r => r[0]);
-      if (markMode === "add") {
-        // 重なる・となり合う所は 1 本にまとめる
+      if (what === "del") {
+        list = list.filter(r => !markPending.includes(r));
+      } else {
+        // 同じ種類で重なる・となり合う所は 1 本にまとめる
         for (const [i, s0, e0] of markPending) {
           let st = s0, en = e0;
           list = list.filter(r => {
-            if (r[0] !== i || r[2] < st || r[1] > en) return true;
+            if (r[0] !== i || markKind(r) !== what || r[2] < st || r[1] > en) return true;
             st = Math.min(st, r[1]); en = Math.max(en, r[2]);
             return false;
           });
-          list.push([i, st, en]);
+          list.push(what === "u" ? [i, st, en, "u"] : [i, st, en]);
         }
-      } else {
-        const [i, s0, e0] = markPending[0];
-        list = list.filter(r => !(r[0] === i && r[1] === s0 && r[2] === e0));
       }
       list.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
       if (list.length) bookmarks._marks[currentBook] = list; else delete bookmarks._marks[currentBook];
-      hideMarkBar();
+      clearMarkState();
       const sel = window.getSelection();
       if (sel) sel.removeAllRanges();
       redrawLines(touched);
@@ -13754,26 +13763,28 @@ LIBRARY_HTML = """<!DOCTYPE html>
     }
     document.addEventListener("selectionchange", () => {
       const rs = selectionRanges();
-      if (rs.length) showMarkBar("add", rs);
+      if (rs.length) setMarkState("add", rs);
       else if (markMode === "add") {
-        // スマホでは、ボタンを押した時に選択が先に外れることがある。少し待ってから消す
+        // スマホでは、ボタンを押した時に選択が先に外れることがある。少し待ってから戻す
         clearTimeout(markHideTimer);
-        markHideTimer = setTimeout(hideMarkBar, 400);
+        markHideTimer = setTimeout(clearMarkState, 400);
       }
     });
     document.addEventListener("click", (ev) => {
-      if (ev.target.closest("#markBar")) return;
-      const m = ev.target.closest(".text-line mark");
+      if (ev.target.closest(".reading-toolbar")) return;
+      const m = ev.target.closest(".text-line .mk");
       const sel = window.getSelection();
       if (m && (!sel || sel.isCollapsed)) {
         const els = Array.from(document.querySelectorAll("#scrollArea .text-line"));
         const i = els.indexOf(m.closest(".text-line"));
-        if (i >= 0) showMarkBar("del", [[i, Number(m.dataset.s), Number(m.dataset.e)]]);
-      } else if (markMode === "del") hideMarkBar();
+        const st = Number(m.dataset.s), en = Number(m.dataset.e);
+        const hit = marksOf(currentBook).filter(r => r[0] === i && r[1] <= st && r[2] >= en);
+        if (hit.length) setMarkState("del", hit);
+      } else if (markMode === "del") clearMarkState();
     });
 
     function closeBook() {
-      hideMarkBar();
+      clearMarkState();
       currentBook = null;
       loadBookList();
       document.getElementById("mainContent").innerHTML = '<div class="empty-state">本を選んでね</div>';
@@ -13794,7 +13805,7 @@ LIBRARY_HTML = """<!DOCTYPE html>
         const dispName = bookTitle(name);
         const bmLine = bookmarks[name];
 
-        hideMarkBar();
+        clearMarkState();
         bookLines = data.content.split("\\n");
         const lines = bookLines.map((line, i) => {
           const isBm = bmLine != null && i === bmLine;
@@ -13814,6 +13825,9 @@ LIBRARY_HTML = """<!DOCTYPE html>
         content.innerHTML =
           `<div class="reading-toolbar">
             <button class="tool-btn" onclick="closeBook()" title="本を閉じる">✕</button>
+            <button class="tool-btn mk-btn" id="markAddBtn" onclick="markGo('m')" title="選んだ所にマーカーをひく">🖍</button>
+            <button class="tool-btn mk-btn" id="lineAddBtn" onclick="markGo('u')" title="選んだ所に線をひく"><span style="text-decoration:underline;text-decoration-color:#ff9a6b;text-decoration-thickness:2px;text-underline-offset:3px">線</span></button>
+            <button class="tool-btn" id="markDelBtn" onclick="markGo('del')" title="押した所のマーカー・線を消す">消す</button>
             <button class="tool-btn" id="listBtn" onclick="toggleList()"></button>
             <div style="flex:1"></div>
             <div class="font-size-group">
