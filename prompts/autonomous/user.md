@@ -45,6 +45,7 @@
 - これからの予定(📅。伝えられるのは、はじめて・前の日・当日・始まる前の各 1 回だけ): events.py list
 - 家の空気(気温・湿度・明るさ・人の動き・電気。自分がいる部屋の機体が先): room_log.py line --character {{character_id}}
 - 家の人のスマホがある部屋(部屋まで。ソファか机かは分からない): phone_place.py line
+- 家の人が本のどこを読んでいるか(📚 ライブラリの しおり・マーカー・線。その人が見せているときだけ): reading_marks.py list、ひいた文は reading_marks.py show <人>
 - 自分の体が置かれている場所(「かも」は電波からの見立て): spots.py where --character {{character_id}}
 - 自分の体の明るさ・傾きのきょうの線と差分(5 分おき。数字と線のまま): body_log.py line {{character_id}}(細かい数字は series、いつ動いたかは changes)
 - 聞かせてもらった音(🔊。数字と線だけ、名前は付いていない): heard_sound.py list / look <印>(0.1 秒ごとは --fine)。答え合わせは heard_sound.py answer <印> --character {{character_id}}、自分の言葉を貼るのは heard_sound.py tag {{character_id}} <印> "…"(貼らなくてもいい)

@@ -170,6 +170,7 @@ vim ~/petit_claude/auth.json  # パスワードを設定
 
 棚は 2 つ。**じぶんの本**は `PETIT_DATA_DIR/library/<ユーザー名>/`、**みんなの本**は `PETIT_DATA_DIR/library/` の直下(ぷちたちが読む本と同じ棚)。
 どこまで読んだか(しおり・読了)は、どちらの本も人ごとに `library/<ユーザー名>/.bookmarks.json` に持つ(みんなの本は `shared/<ファイル名>` の名前で)。
+本文のマーカーと線も同じファイルに持つ(`_marks`)。ぷちに見せるかは人ごとに `library/<ユーザー名>/.share.json`(一覧の下の「ぷちにも見せる」)。見せているとき、ぷちは `scripts/reading_marks.py list` / `show <人>` で、しおりの行とひいた文を見に行ける。
 
 ## タブの印(favicon)
 
