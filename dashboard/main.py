@@ -13467,10 +13467,10 @@ LIBRARY_HTML = """<!DOCTYPE html>
     .book-item.finished { opacity: 0.5; }
     .book-item.finished.active { opacity: 0.8; }
     .tool-btn.done { background: #2a5a2a; border-color: #4a8a4a; }
+    .sidebar.hidden { display: none; }
     @media (max-width: 640px) {
       .layout { flex-direction: column; }
       .sidebar { width: 100%; max-height: 180px; }
-      .sidebar.hidden { display: none; }
       .top-bar.reading-mode h1 { display: none; }
     }
   </style>
@@ -13638,6 +13638,23 @@ LIBRARY_HTML = """<!DOCTYPE html>
       loadBookList();
     }
 
+    // 読んでいる間、本の一覧を閉じたり開いたりする。PC では、閉じたか開いたかをこの端末に覚える
+    function setListOpen(open) {
+      document.querySelector(".sidebar").classList.toggle("hidden", !open);
+      const b = document.getElementById("listBtn");
+      if (b) {
+        b.textContent = open ? "◀ 一覧" : "☰ 一覧";
+        b.title = open ? "本の一覧を閉じる" : "本の一覧を開く";
+      }
+    }
+    function toggleList() {
+      const open = document.querySelector(".sidebar").classList.contains("hidden");
+      setListOpen(open);
+      if (window.innerWidth > 640) {
+        try { localStorage.setItem("libraryListClosed", open ? "" : "1"); } catch(e) {}
+      }
+    }
+
     function closeBook() {
       currentBook = null;
       loadBookList();
@@ -13665,16 +13682,20 @@ LIBRARY_HTML = """<!DOCTYPE html>
           return `<div class="text-line${isBm ? " bookmark-line" : ""}"${isBm ? ' id="bm-line"' : ""}>${escaped}</div>`;
         }).join("");
 
-        // モバイルではサイドバーを隠して読書スペースを最大化
+        // モバイルでは一覧を隠して読む場所を広くする。PC では、前に閉じていたら閉じたまま
+        let listClosed = false;
         if (window.innerWidth <= 640) {
-          document.querySelector(".sidebar").classList.add("hidden");
+          listClosed = true;
           document.querySelector(".top-bar").classList.add("reading-mode");
+        } else {
+          try { listClosed = localStorage.getItem("libraryListClosed") === "1"; } catch(e) {}
         }
 
         const pct = Math.round(fontSize * 100);
         content.innerHTML =
           `<div class="reading-toolbar">
             <button class="tool-btn" onclick="closeBook()" title="本を閉じる">✕</button>
+            <button class="tool-btn" id="listBtn" onclick="toggleList()"></button>
             <div style="flex:1"></div>
             <div class="font-size-group">
               <span class="font-label">字</span>
@@ -13690,6 +13711,8 @@ LIBRARY_HTML = """<!DOCTYPE html>
             <div class="book-title-bar">${dispName}</div>
             <div class="book-content" style="font-size:${fontSize}rem">${lines}</div>
           </div>`;
+
+        setListOpen(!listClosed);
 
         if (bmLine != null) {
           setTimeout(() => scrollToBookmark(), 100);
