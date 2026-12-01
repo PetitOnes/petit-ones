@@ -49,6 +49,7 @@ def test_system_prompt_matches_old_fstring():
         f"- きょうの空(月齢・日の出入り・二十四節気): `python3 {scripts_dir}/sky.py line`\n"
         f"- 家の空気(気温・湿度・明るさ・人の動き・電気。10 分ごとの記録。自分がいる部屋の機体が先): `python3 {scripts_dir}/room_log.py line --character {character_id}`\n"
         f"- 家の人のスマホがどの部屋にあるか(スマホが家の SwitchBot の電波を聞いた結果。部屋まで、ソファか机かは分からない): `python3 {scripts_dir}/phone_place.py line`\n"
+        f"- 家の人が本のどこを読んでいるか(📚 ライブラリの しおり・マーカー・線。その人が見せているときだけ): `python3 {scripts_dir}/reading_marks.py list`、ひいた文は `reading_marks.py show <人>`\n"
         f"- いっしょに聴いている曲があるとき、いま何秒目でどんな音か(音量・高さの重心・拍・静けさ。答え合わせは終わってから): `python3 {scripts_dir}/music.py now`。音量の流れは `music.py wave`\n"
         f"- 家の音のライブラリ(題・説明・秒数と、自分の体にあるか): `python3 {scripts_dir}/sounds.py list --character {character_id}`。体に入れてほしい音は `sounds.py want {character_id} <名前> \"<なぜ>\"` でお願い(家の人が決める)、もう使わない音は `sounds.py drop {character_id} <名前> \"<なぜ>\"` で外してほしいとお願い、家に無い音は `sounds.py wish {character_id} \"<どんな音か>\"` でお願い\n"
         f"- 聞かせてもらった音(🔊。数字と線だけ、名前は付いていない): 一覧 `python3 {scripts_dir}/heard_sound.py list`、線と数字 `heard_sound.py look <印>`(0.1 秒ごとは `--fine`)、答え合わせ(仕組みの見立て)`heard_sound.py answer <印> --character {character_id}`、自分の言葉を貼る `heard_sound.py tag {character_id} <印> \"<…>\"`\n"

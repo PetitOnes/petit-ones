@@ -5567,6 +5567,29 @@ async def api_library_bookmarks_put(request: Request):
     return {"ok": True}
 
 
+def _reading_marks():
+    """しおり・マーカー・線をぷちに見せるか(人ごと)。決まりは scripts/reading_marks.py"""
+    sd = str(PROJECT_DIR / "scripts")
+    if sd not in sys.path:
+        sys.path.insert(0, sd)
+    import reading_marks
+    return reading_marks
+
+
+@app.get("/api/library/share")
+async def api_library_share_get(request: Request):
+    return {"petit": _reading_marks().is_shared(_my_library_dir(request).name, DATA_DIR)}
+
+
+@app.put("/api/library/share")
+async def api_library_share_put(request: Request):
+    data = await request.json()
+    rm = _reading_marks()
+    user = _my_library_dir(request).name
+    rm.set_shared(user, bool(isinstance(data, dict) and data.get("petit")), DATA_DIR)
+    return {"petit": rm.is_shared(user, DATA_DIR)}
+
+
 @app.get("/api/library/{name:path}")
 async def api_library_content(name: str, request: Request):
     filepath = _library_path(request, name)
@@ -13468,6 +13491,7 @@ LIBRARY_HTML = """<!DOCTYPE html>
     .book-item.finished.active { opacity: 0.8; }
     .tool-btn.done { background: #2a5a2a; border-color: #4a8a4a; }
     .sidebar.hidden { display: none; }
+    .share-row { flex-shrink: 0; display: flex; align-items: center; gap: 6px; padding: 4px 6px; font-size: 0.75rem; color: #9aa7c7; cursor: pointer; }
     .text-line .mk { cursor: pointer; border-radius: 2px; }
     .text-line .mk-m { background: rgba(255, 226, 98, 0.32); }
     .text-line .mk-u { text-decoration: underline; text-decoration-color: #ff9a6b; text-decoration-thickness: 2px; text-underline-offset: 5px; }
@@ -13502,6 +13526,7 @@ LIBRARY_HTML = """<!DOCTYPE html>
   <div class="layout">
     <div class="sidebar">
       <div class="book-list" id="bookList"></div>
+      <label class="share-row" title="しおり・マーカー・線・読了を、ぷちが見に行けるようにする"><input type="checkbox" id="shareBox" onchange="saveShare(this.checked)"> ぷちにも見せる(しおり・🖍・線)</label>
     </div>
     <div class="main-content" id="mainContent">
       <div class="empty-state">本を選んでね</div>
@@ -13855,9 +13880,25 @@ LIBRARY_HTML = """<!DOCTYPE html>
       }
     }
 
+    // しおり・マーカー・線を、ぷちが見に行けるようにするか(人ごと。はじめは見せない)
+    async function loadShare() {
+      try {
+        const d = await (await fetch("/api/library/share")).json();
+        document.getElementById("shareBox").checked = !!d.petit;
+      } catch(e) {}
+    }
+    async function saveShare(on) {
+      const box = document.getElementById("shareBox");
+      try {
+        const res = await fetch("/api/library/share", {method: "PUT", headers: {"Content-Type":"application/json"}, body: JSON.stringify({petit: on})});
+        box.checked = !!(await res.json()).petit;
+      } catch(e) { box.checked = !on; }
+    }
+
     (async () => {
       await loadBookmarks();
       loadBookList();
+      loadShare();
     })();
   </script>
 </body>
