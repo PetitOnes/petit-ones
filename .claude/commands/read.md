@@ -15,6 +15,10 @@ Web ページの本文をリーダーモードで読み取る。WebFetch と違�
 
 `uv run scripts/reader.py` を実行する。
 
+家の中から呼ぶとき(ひとりの時間など、いまいる場所がリポジトリでないとき)は `scripts/reader.py` が見つからない。
+そのときは、ほかの台本(write_mailbox.py など)と同じ scripts の絶対パスで `uv run <scripts の絶対パス>/reader.py "<URL>"` と呼ぶ。
+青空文庫の本文は、WebFetch だと文字化けする。reader.py で読む。
+
 ```bash
 # 全文取得
 uv run scripts/reader.py "<URL>"

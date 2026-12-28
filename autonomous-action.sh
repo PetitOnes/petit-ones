@@ -637,6 +637,7 @@ Skill(read:*),
 WebFetch,
 WebSearch,
 Bash(uv run scripts/reader.py:*),
+Bash(uv run $ALLOWED_DIR/scripts/reader.py *),
 Bash(python3 $ALLOWED_DIR/scripts/write_mailbox.py *),
 Bash(python3 $ALLOWED_DIR/scripts/list_unread_mail.py *),
 Bash(python3 $ALLOWED_DIR/scripts/mark_mail_read.py *),
@@ -753,6 +754,15 @@ mcp__switchbot__list_devices,
 mcp__switchbot__get_device_status
 TOOLS
 )
+# リポジトリが symlink ごしに置かれている家では、ぷちが本当の場所のパス(pwd -P)で台本を呼ぶことがある。
+# 同じ台本なので、そちらの書き方でも通す(2026-12-28。紙の台本が本当のパスで承認待ちになった)
+ALLOWED_DIR_REAL="$(cd "$ALLOWED_DIR" && pwd -P)"
+if [ "$ALLOWED_DIR_REAL" != "$ALLOWED_DIR" ]; then
+  REAL_LINES=$(printf '%s\n' "$ALLOWED_TOOLS" | grep -F "Bash(" | grep -F " $ALLOWED_DIR/scripts/" | sed "s| $ALLOWED_DIR/scripts/| $ALLOWED_DIR_REAL/scripts/|" || true)
+  REAL_LINES="${REAL_LINES%,}"   # 一覧の最後にコンマは付けない
+  [ -n "$REAL_LINES" ] && ALLOWED_TOOLS="${ALLOWED_TOOLS},
+${REAL_LINES}"
+fi
 # 改行を除去して1行にする
 ALLOWED_TOOLS=$(echo "$ALLOWED_TOOLS" | tr -d '\n' | sed 's/, */,/g')
 
