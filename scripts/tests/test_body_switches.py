@@ -39,7 +39,9 @@ def test_effective_disallowed_and_rules():
     assert eff["switches"] == {"see": False, "speak": False, "sound": False, "hear": True, "erase": False}   # おやすみ中は 聞く だけ残る
     assert bs.disallowed_tools(eff["switches"]) == ["mcp__m5-mcp__take_snapshot", "mcp__m5-mcp__speak", "mcp__m5-mcp__play_sound", "mcp__m5-mcp__play_icon", "mcp__m5-mcp__delete_album_photo", "mcp__notes__delete_note"]
     v = bs.template_vars(eff)
-    assert v["rest_note"].startswith("いまは からだ おやすみ(15:30 まで。いまから): カメラ・声・効果音は使わない。")
+    assert v["rest_note"].startswith("いまは からだ おやすみ の時間(15:30 まで。いまから)。")
+    # 道具が見えない理由と、聞かれたときの答え方まで入る(2026-12-28)
+    assert "手元から外してある" in v["rest_note"] and "故障ではない" in v["rest_note"] and "15:30 になったら使える" in v["rest_note"]
     eff2 = bs.effective({}, NOON)
     assert bs.disallowed_tools(eff2["switches"]) == ["mcp__m5-mcp__mic_start", "mcp__m5-mcp__mic_stop", "mcp__m5-mcp__delete_album_photo", "mcp__notes__delete_note"]   # 既定はマイクと、消す が止まる
     assert bs.template_vars(eff2)["rest_note"] == ""
